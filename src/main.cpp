@@ -54,12 +54,16 @@ void setup()
   heater.begin(5000, 8);
   fan.begin(5000, 8);
 
+  //Setup Output for CSV format
+  Serial.println("timestamp_ms,temperature_C,humidity_pct,fan_pwm,heater_pwm,state");
+
   //Initialize the Sensor
   dht.begin();
   Serial.println("ESP32 Temperature and Humidity Monitor");
   Serial.println("Using DHT sensor with millis()");
   Serial.println("Warning LED above 30°C");
   Serial.println("Fan/Relay ON above 35°C");
+
 
 }
 
@@ -73,16 +77,17 @@ void loop()
 
         if (readSensorData())
         {
-            controlOutputs();
+          controlOutputs();
+          printReadings();
         }
     }
 
     // Fast timer: ramp outputs smoothly
     if (currentSensorTime - previousRampTime >= PWM_RAMP)
     {
-        previousRampTime = currentSensorTime;
-        fan.update();
-        heater.update();
+      previousRampTime = currentSensorTime;
+      fan.update();
+      heater.update();
     }
 
 }
@@ -141,27 +146,23 @@ void controlOutputs()
 
 void printReadings() 
 {
-    Serial.print("Temperature: ");
-    Serial.print(temperatureC);
-    Serial.print(" °C | Humidity: ");
-    Serial.print(humidity);
-    Serial.print(" % | Warning LED: ");
-    if (currentState == HOT)
-    {
-        Serial.print("HOT");
-    }
-    else if (currentState == COLD)
-    {
-        Serial.print("COLD");
-    }
-    else
-    {
-        Serial.print("AMBIENT");
-    }
+  // 1. Timestamp
+    Serial.print(millis());
+    Serial.print(",");
 
-    Serial.print(" | Fan PWM: ");
+    // 2. Sensors
+    Serial.print(temperatureC);
+    Serial.print(",");
+    Serial.print(humidity);
+    Serial.print(",");
+
+    // 3. Actuator Values
     Serial.print(fan.getCurrentLevel());
-    Serial.print(" | Heater PWM: ");
-    Serial.println(heater.getCurrentLevel());
+    Serial.print(",");
+    Serial.print(heater.getCurrentLevel());
+    Serial.print(",");
+
+    // 4. State 
+    Serial.println(currentState); 
 }
 
